@@ -11,7 +11,7 @@ Bambu Studio ──OctoPrint API──> bridge on 127.0.0.1 ──SDCP──> Ce
      └── Device tab ──────────> control page (camera, status, cancel, light, CANVAS slots)
 ```
 
-- **Profiles**: Elegoo's Centauri Carbon profiles translated to Bambu Studio's format.
+- **Profiles**: Elegoo's Centauri Carbon profiles translated to Bambu Studio's format. Switching a MakerWorld project: [guide in Danish](docs/makerworld.md).
 - **Bridge**: one Go program per operating system that receives the print job from Bambu Studio and sends it to the printer.
 - **Control page**: served by the bridge and shown in Bambu Studio's Device tab.
 

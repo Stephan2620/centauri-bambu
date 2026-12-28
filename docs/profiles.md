@@ -12,7 +12,7 @@ The steps are the same on Windows, macOS and Linux.
 2. In Bambu Studio, choose **File > Import > Import Configs…** and select the file.
 3. Choose **Elegoo Centauri Carbon 0.4 nozzle** (or your nozzle) under **Printer**. It is listed with the user presets.
 
-They are user presets, so Bambu Studio updates do not remove them. To update, import the new file and answer yes when Bambu Studio asks to replace presets. To remove them, delete them one by one in Bambu Studio.
+They are user presets, so Bambu Studio updates do not remove them. If you are logged in and Bambu Studio syncs user presets, they are also copied to your Bambu account. To update, import the new file and answer yes when Bambu Studio asks to replace presets. To remove them, delete them one by one in Bambu Studio.
 
 To make a copy first, close Bambu Studio and copy its data folder:
 
@@ -27,7 +27,7 @@ The printer presets already point to the bridge on `127.0.0.1:17300`. Without th
 ## Good to know
 
 - **Plate:** Bambu Studio always uses "High Temp Plate" for this printer. The temperatures stored there are for the **textured** side. On the smooth side, change the bed temperature by hand for PLA Matte, PLA Silk and PLA-CF (60 instead of 65), PAHT-CF (60 instead of 100) and PC (110 instead of 100).
-- **Projects from MakerWorld:** when you switch a project to this printer, choose to keep the changed values. If the project used another standard preset, for example "Strength", choose the matching preset yourself. Bambu Studio does not tell you about it.
+- **Projects from MakerWorld:** when you switch a project to this printer, choose to keep the changed values. If the project used another standard preset, for example "Strength", choose the matching preset yourself. Bambu Studio does not tell you about it. **Check every filament too:** "Bambu TPU for AMS" becomes Elegoo PLA without a warning. Tested step by step, in Danish: [makerworld.md](makerworld.md).
 - **Filament use:** Bambu Studio does not count the filament that CANVAS purges at each change. The real use is higher than shown.
 
 ## What the converter changes
@@ -82,7 +82,8 @@ The same models were sliced with the command lines of both programs (CC 0.4, "0.
 | All 24 process and all 25 filament presets slice in Bambu Studio's command line, with the right bed temperature | Passed on macOS |
 | The comparison above | Passed on macOS |
 | Bambu Studio loads the presets from its user folder and slices in the app, with every value unchanged | Passed on macOS for 0.4 + PETG, in a separate instance with an empty data folder |
-| Clicking through **Import Configs…** | **Not tested.** The file format and the target folder were read in Bambu Studio's source |
+| Clicking through **Import Configs…** in an installation with other presets | Passed on macOS: 53 presets imported, the existing ones unchanged |
+| Switching three MakerWorld projects from P1S and X1C, and slicing all their plates | Passed on macOS, see [makerworld.md](makerworld.md) |
 | The app on Windows and Linux | **Not tested** |
 
 Run the slicing tests with your own copies of the programs. They use an empty data folder and do not open your settings:
