@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"path"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -213,6 +214,8 @@ func translate(p Preset) error {
 		p["print_host_webui"] = "http://" + BridgeAddr + "/"
 	case "process":
 		p["print_settings_id"] = p.Name()
+		// Bambu Studio cannot print or export with a variable it does not know in the file name.
+		p["filename_format"] = strings.ReplaceAll(p.str("filename_format"), "{filament_name}", "{filament_type[0]}")
 		p["print_extruder_id"] = []string{"1"}
 		p["print_extruder_variant"] = variant
 		switch wall := p.str("wipe_tower_wall_type"); wall {

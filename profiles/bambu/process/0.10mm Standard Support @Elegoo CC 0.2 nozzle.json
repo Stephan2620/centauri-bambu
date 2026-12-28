@@ -23,7 +23,7 @@
     "enable_support": "1",
     "ensure_vertical_shell_thickness": "enabled",
     "exclude_object": "1",
-    "filename_format": "ECC_{nozzle_diameter[0]}_{input_filename_base}_{filament_name}_{layer_height}_{print_time}.gcode",
+    "filename_format": "ECC_{nozzle_diameter[0]}_{input_filename_base}_{filament_type[0]}_{layer_height}_{print_time}.gcode",
     "filter_out_gap_fill": "1",
     "from": "User",
     "gap_infill_speed": "50",

@@ -43,6 +43,7 @@ The code is in [`internal/profiles`](../internal/profiles/profiles.go).
 | `bed_temperature_formula`, `internal_solid_infill_pattern`, `seam_gap`, `raft_first_layer_expansion` set to Elegoo Slicer's defaults | Elegoo's files leave them out, and Bambu Studio's defaults are different |
 | `initial_layer_travel_acceleration`, `travel_short_distance_acceleration` follow Elegoo's acceleration | Bambu Studio would use 500 and 250 mm/s² |
 | `skin_…` and `skeleton_infill_line_width` = infill line width | The default 0.4 mm made three presets with thick layers fail with "Too small line width" |
+| `{filament_name}` in the file name = `{filament_type[0]}` | Bambu Studio does not know the first one and then refuses to print or export |
 | Renamed settings and values | Same meaning, other name; for example `support_style: organic` is `tree_organic` |
 | Settings Bambu Studio does not have are removed | See below |
 

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -115,6 +117,21 @@ func TestTranslation(t *testing.T) {
 		for _, key := range []string{"hot_plate_temp", "hot_plate_temp_initial_layer"} {
 			if v, _ := p[key].([]any); len(v) != 1 || v[0] != want {
 				t.Errorf("%s: %s = %v, want %s", name, key, v, want)
+			}
+		}
+	}
+}
+
+// The slicers' command lines never build a file name, so a wrong variable only shows in the app.
+func TestFileNameVariables(t *testing.T) {
+	known := []string{"nozzle_diameter[0]", "input_filename_base", "filament_type[0]", "layer_height", "print_time"}
+	for _, p := range convertAll(t) {
+		if p.Type() != "process" {
+			continue
+		}
+		for _, m := range regexp.MustCompile(`{(.*?)}`).FindAllStringSubmatch(p.str("filename_format"), -1) {
+			if !slices.Contains(known, m[1]) {
+				t.Errorf("%s: Bambu Studio does not know %s in a file name", p.Name(), m[1])
 			}
 		}
 	}
