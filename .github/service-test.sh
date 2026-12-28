@@ -18,6 +18,7 @@ trap 'kill %1' EXIT
 
 dist/centauri-bambu install | tee dist/install.txt
 settings=$(sed -n 's/^Settings: //p' dist/install.txt)
+program=$(sed -n 's/^Program: *//p' dist/install.txt)
 log=$(sed -n 's/^Log: *//p' dist/install.txt)
 cat > "$settings" <<'JSON'
 {"port": 17300, "plate": "textured", "bed_leveling": true, "printer_port": 13030, "upload_ports": [13030]}
@@ -36,6 +37,10 @@ if [ "$(uname)" = Linux ]; then
 fi
 
 dist/centauri-bambu uninstall
+if [ -e "$program" ]; then
+  echo "the program is still there after uninstall"
+  exit 1
+fi
 if curl --silent --max-time 5 http://127.0.0.1:17300/; then
   echo "the bridge still answers after uninstall"
   exit 1

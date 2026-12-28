@@ -38,6 +38,7 @@ type Printer struct {
 
 	fixtures fs.FS
 	server   *http.Server
+	listener net.Listener
 
 	mu       sync.Mutex
 	faults   Faults
@@ -66,7 +67,7 @@ func Start(fixtures fs.FS, port int) (*Printer, error) {
 		return nil, err
 	}
 	p := &Printer{
-		Port: l.Addr().(*net.TCPAddr).Port, fixtures: fixtures, firmware: "V1.4.49", status: "idle",
+		Port: l.Addr().(*net.TCPAddr).Port, fixtures: fixtures, listener: l, firmware: "V1.4.49", status: "idle",
 		clients: map[*websocket.Conn]bool{}, files: map[string][]byte{}, damaged: map[string]bool{}, part: map[string]*partial{},
 	}
 	mux := http.NewServeMux()
@@ -79,6 +80,7 @@ func Start(fixtures fs.FS, port int) (*Printer, error) {
 
 // Close turns the printer off.
 func (p *Printer) Close() {
+	p.listener.Close() // the server may not have started to use it yet
 	p.server.Close()
 	p.Disconnect()
 }

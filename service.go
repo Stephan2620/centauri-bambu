@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"github.com/Stephan2620/centauri-bambu/internal/bridge"
 	"github.com/kardianos/service"
@@ -162,7 +163,12 @@ func uninstall() error {
 	if err := svc.Uninstall(); err != nil {
 		return adminHint(err)
 	}
-	if err := os.Remove(places.binary); err != nil && !errors.Is(err, os.ErrNotExist) {
+	err = os.Remove(places.binary)
+	for try := 0; try < 20 && err != nil && !errors.Is(err, os.ErrNotExist); try++ {
+		time.Sleep(250 * time.Millisecond) // Windows: the program can still be closing
+		err = os.Remove(places.binary)
+	}
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		fmt.Printf("Delete this file yourself: %s\n", places.binary)
 	}
 	fmt.Printf("The bridge is removed. The settings are still in %s\n", filepath.Dir(places.config))
