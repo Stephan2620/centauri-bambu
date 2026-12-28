@@ -1,0 +1,45 @@
+{
+  "Status": {
+    "CurrentStatus": [
+      1
+    ],
+    "TimeLapseStatus": 0,
+    "PlatFormType": 0,
+    "TempOfHotbed": 60.0,
+    "TempOfNozzle": 210.0,
+    "TempOfBox": 28.0,
+    "TempTargetHotbed": 60,
+    "TempTargetNozzle": 210,
+    "TempTargetBox": 0,
+    "CurrenCoord": "128.00,128.00,10.00",
+    "CurrentFanSpeed": {
+      "ModelFan": 100,
+      "AuxiliaryFan": 0,
+      "BoxFan": 0
+    },
+    "ZOffset": 0.0,
+    "LightStatus": {
+      "SecondLight": 1,
+      "RgbLight": [
+        0,
+        0,
+        0
+      ]
+    },
+    "PrintInfo": {
+      "Status": 13,
+      "CurrentLayer": 75,
+      "TotalLayer": 150,
+      "CurrentTicks": 750,
+      "TotalTicks": 1500,
+      "Filename": "cube.gcode",
+      "TaskId": "00000000-0000-0000-0000-000000000004",
+      "PrintSpeedPct": 100,
+      "Progress": 50,
+      "ErrorNumber": 0
+    }
+  },
+  "MainboardID": "FAKE000000000001",
+  "TimeStamp": 1700000000,
+  "Topic": "sdcp/status/FAKE000000000001"
+}

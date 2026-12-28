@@ -1,0 +1,14 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 386,
+    "Data": {
+      "Ack": 0,
+      "VideoUrl": "192.0.2.10:3031/video"
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000
+  },
+  "Topic": "sdcp/response/FAKE000000000001"
+}

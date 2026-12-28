@@ -1,0 +1,29 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 321,
+    "Data": {
+      "Ack": 0,
+      "HistoryDetailList": [
+        {
+          "TaskId": "00000000-0000-0000-0000-000000000004",
+          "TaskName": "cube.gcode",
+          "Thumbnail": "http://192.0.2.10/thumb.png",
+          "BeginTime": 1699996400,
+          "EndTime": 1700000000,
+          "TaskStatus": 1,
+          "AlreadyPrintLayer": 150,
+          "MD5": "d41d8cd98f00b204e9800998ecf8427e",
+          "TimeLapseVideoStatus": 0,
+          "TimeLapseVideoUrl": "",
+          "ErrorStatusReason": 0,
+          "SliceInformation": {}
+        }
+      ]
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000
+  },
+  "Topic": "sdcp/response/FAKE000000000001"
+}

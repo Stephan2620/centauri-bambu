@@ -1,0 +1,13 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 0,
+    "Data": {
+      "Ack": 0
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000
+  },
+  "Topic": "sdcp/response/FAKE000000000001"
+}

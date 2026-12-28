@@ -1,0 +1,22 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 258,
+    "Data": {
+      "Ack": 0,
+      "FileList": [
+        {
+          "name": "/local/cube.gcode",
+          "usedSize": 1048576,
+          "totalSize": 8589934592,
+          "storageType": 0,
+          "type": 1
+        }
+      ]
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000
+  },
+  "Topic": "sdcp/response/FAKE000000000001"
+}

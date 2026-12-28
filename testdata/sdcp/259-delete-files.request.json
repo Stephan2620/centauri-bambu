@@ -1,0 +1,17 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 259,
+    "Data": {
+      "FileList": [
+        "/local/cube.gcode"
+      ],
+      "FolderList": []
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000,
+    "From": 1
+  },
+  "Topic": "sdcp/request/FAKE000000000001"
+}

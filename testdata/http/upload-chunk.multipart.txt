@@ -1,0 +1,31 @@
+POST /uploadFile/upload HTTP/1.1
+Host: 192.0.2.10
+Content-Type: multipart/form-data; boundary=X
+
+--X
+Content-Disposition: form-data; name="Check"
+
+1
+--X
+Content-Disposition: form-data; name="S-File-MD5"
+
+b1946ac92492d2347c6235b4d2611184
+--X
+Content-Disposition: form-data; name="Offset"
+
+0
+--X
+Content-Disposition: form-data; name="Uuid"
+
+00000000000000000000000000000003
+--X
+Content-Disposition: form-data; name="TotalSize"
+
+6
+--X
+Content-Disposition: form-data; name="File"; filename="cube.gcode"
+Content-Type: application/octet-stream
+
+hello
+
+--X--

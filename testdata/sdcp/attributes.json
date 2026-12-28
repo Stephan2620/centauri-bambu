@@ -1,0 +1,19 @@
+{
+  "Attributes": {
+    "Name": "Test Carbon",
+    "MachineName": "Centauri Carbon",
+    "BrandName": "ELEGOO",
+    "ProtocolVersion": "V3.0.0",
+    "FirmwareVersion": "V1.4.49",
+    "XYZsize": "256x256x256",
+    "MainboardIP": "192.0.2.10",
+    "MainboardID": "FAKE000000000001",
+    "NumberOfVideoStreamConnected": 0,
+    "MaximumVideoStreamAllowed": 2,
+    "UsbDiskStatus": 0,
+    "RemainingMemory": 4294967296
+  },
+  "MainboardID": "FAKE000000000001",
+  "TimeStamp": 1700000000,
+  "Topic": "sdcp/attributes/FAKE000000000001"
+}

@@ -1,0 +1,19 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 128,
+    "Data": {
+      "Filename": "cube.gcode",
+      "StartLayer": 0,
+      "Calibration_switch": 1,
+      "PrintPlatformType": 0,
+      "Tlp_Switch": 0,
+      "slot_map": []
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000,
+    "From": 1
+  },
+  "Topic": "sdcp/request/FAKE000000000001"
+}
