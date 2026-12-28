@@ -31,6 +31,7 @@ The bridge now starts by itself: when you log in on macOS and Linux, when the co
 | `install [address]` | Installs, updates to this version, or changes the address |
 | `status` | Shows what the bridge and the printer are doing |
 | `uninstall` | Removes the program and the service. The settings stay |
+| `probe [address]` | Asks the printer what it can do and writes a report. See [below](#ask-the-printer) |
 | `run` | Runs in the terminal window instead of as a service |
 
 **macOS** can block the program the first time because it is not signed: allow it under **System Settings > Privacy & Security**. It can also ask if `centauri-bambu` may find devices on the local network. Say yes; without it the printer looks offline.
@@ -111,11 +112,27 @@ It keeps one connection to the printer, because the printer only accepts a few. 
 
 **Security:** the bridge only listens on `127.0.0.1`, so other computers cannot reach it, and it refuses calls from web pages. Any program on your computer can use it. The printer's own protocol has no password or encryption.
 
+## Ask the printer
+
+Many things about the real printer are still guesses. This command answers what can be answered without printing, in about a minute:
+
+```sh
+centauri-bambu probe             # uses the address from the settings, or write it after "probe"
+```
+
+- It writes `centauri-probe-<date>.md` in the folder you are in. Fill in the last column of the CANVAS table: what is really in each slot.
+- It only reads. It never starts, pauses, stops, moves, heats, uploads, deletes or turns anything on or off, also not the light or the camera.
+- It opens two connections for a moment to see if the printer accepts that. If the printer is not idle, it uses one and downloads nothing. Close Elegoo Slicer and the phone app first.
+- Addresses, IDs, the printer's name and file names are replaced. Text in fields the program does not know is shown only as its length. Look through the report anyway before you share it.
+
+The list of what it cannot answer is in the report.
+
 ## What was tested
 
 | Test | Result |
 |---|---|
 | Upload, start, busy, offline, damaged file (MD5), refused connection, no answer, strange answer, cancelled upload, choice of slots, every control on the page, files, history, one camera stream and one connection with several pages open | Against the fake printer, in CI on Windows, macOS and Linux |
+| `probe`: the report, what it hides, and that it only sends commands that read | Against the fake printer, in CI on Windows, macOS and Linux |
 | Install, print through the service, uninstall | In CI on Windows, macOS and Linux |
 | "Print", the busy error, choosing a slot, starting, the camera and the cancel question in Bambu Studio 02.09.02.62 | On macOS, with the ⌘J step above |
 | Bambu Studio on Windows and Linux | **Not tested** |

@@ -358,7 +358,7 @@ testdata/
 
 ## 7. To check on the real printer
 
-Most important first. Until then each has a safe default.
+Most important first. Until then each has a safe default. [`centauri-bambu probe`](bridge.md#ask-the-printer) answers 7, 11, 12 and most of 9 and 13, and gives a hint for 2, without printing.
 
 | # | Question | Default now |
 |---|---|---|

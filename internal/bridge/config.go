@@ -48,13 +48,14 @@ func LoadConfig(file string) (Config, error) {
 	if err := dec.Decode(&c); err != nil {
 		return c, fmt.Errorf("%s: %w", file, err)
 	}
-	if err := c.check(); err != nil {
+	if err := c.Check(); err != nil {
 		return c, fmt.Errorf("%s: %w", file, err)
 	}
 	return c, nil
 }
 
-func (c Config) check() error {
+// Check says what is wrong with the settings.
+func (c Config) Check() error {
 	if c.Printer != "" && (!hostName.MatchString(c.Printer) || regexp.MustCompile(`^[^:]+:\d+$`).MatchString(c.Printer)) {
 		return fmt.Errorf(`"printer" must be only an IP address or a host name, not %q`, c.Printer)
 	}
@@ -69,7 +70,7 @@ func (c Config) check() error {
 
 // Save writes the settings file.
 func (c Config) Save(file string) error {
-	if err := c.check(); err != nil {
+	if err := c.Check(); err != nil {
 		return err
 	}
 	data, err := json.MarshalIndent(c, "", "  ")

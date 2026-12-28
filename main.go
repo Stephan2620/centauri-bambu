@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Stephan2620/centauri-bambu/internal/bridge"
+	"github.com/Stephan2620/centauri-bambu/internal/probe"
 	"github.com/kardianos/service"
 )
 
@@ -26,6 +27,7 @@ const usage = `centauri-bambu lets Bambu Studio print on an Elegoo Centauri Carb
   centauri-bambu install [printer IP address]   install or update, and start at login (Windows: at boot)
   centauri-bambu uninstall                      remove it again; the settings file is kept
   centauri-bambu status                         show what the bridge and the printer are doing
+  centauri-bambu probe [printer IP address]     ask the printer what it can do and write a report; changes nothing
   centauri-bambu run [-config file]             run in this window
   centauri-bambu version
 `
@@ -58,6 +60,8 @@ func command(args []string) error {
 		return uninstall()
 	case "status":
 		return status()
+	case "probe":
+		return runProbe(args[1:])
 	case "version":
 		fmt.Println(version)
 		return nil
@@ -118,6 +122,66 @@ func openLog(file string) (*os.File, error) {
 		mode |= os.O_TRUNC
 	}
 	return os.OpenFile(file, mode, 0o600)
+}
+
+func runProbe(args []string) error {
+	flags := flag.NewFlagSet("probe", flag.ContinueOnError)
+	out := flags.String("out", "centauri-probe-"+time.Now().Format("20060102-150405")+".md", "write the report to this file")
+	configFile := flags.String("config", "", "settings file")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() > 1 {
+		return errors.New("probe takes one address, after the options")
+	}
+	if *configFile == "" {
+		places, err := findPlaces()
+		if err != nil {
+			return err
+		}
+		*configFile = places.config
+	}
+	config := bridge.DefaultConfig()
+	if _, err := os.Stat(*configFile); err == nil {
+		if config, err = bridge.LoadConfig(*configFile); err != nil {
+			return err
+		}
+	}
+	if flags.NArg() == 1 {
+		config.Printer = flags.Arg(0)
+	}
+	if err := config.Check(); err != nil {
+		return err
+	}
+	if config.Printer == "" {
+		return errors.New("no printer address is set. Run: centauri-bambu probe <printer IP address>")
+	}
+	options := probe.For(config.Printer)
+	if config.PrinterPort != 0 { // the fake printer has everything on one port
+		options.ControlPort, options.WebPorts = config.PrinterPort, []int{config.PrinterPort}
+		options.CameraPort, options.DiscoveryPort, options.Broadcast = config.PrinterPort, config.PrinterPort, config.Printer
+	}
+	options.Version = version
+	options.Progress = func(what string) { fmt.Println("Asking:", what) }
+	client := http.Client{Timeout: 5 * time.Second}
+	if resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/status", config.Port)); err == nil {
+		resp.Body.Close()
+		options.BridgeRunning = true
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	report, ok := probe.Run(ctx, options)
+	if ctx.Err() != nil {
+		return errors.New("stopped; no report was written")
+	}
+	if err := os.WriteFile(*out, []byte(report), 0o600); err != nil {
+		return err
+	}
+	fmt.Printf("\nReport: %s\nNothing on the printer was started or changed. Look through the report before you share it.\n", *out)
+	if !ok {
+		return errors.New("the printer did not accept a control connection. Check the address and that the printer is on")
+	}
+	return nil
 }
 
 func status() error {

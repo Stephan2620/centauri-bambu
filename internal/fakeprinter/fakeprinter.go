@@ -30,6 +30,7 @@ type Faults struct {
 	CorruptUploads    bool         // store something else than what was sent
 	NoCamera          bool         // say that too many programs watch the camera
 	NoUploads         bool         // answer 404 on the upload address
+	NeedsID           bool         // ignore commands without the mainboard ID
 	BusyAnswers       int          // answer this many start commands with "busy"
 	Silent            map[int]bool // commands that get no answer
 	Garbage           map[int]bool // commands that get an answer of the wrong shape
@@ -37,11 +38,12 @@ type Faults struct {
 
 // Printer is a running fake printer.
 type Printer struct {
-	Port int // WebSocket and uploads
+	Port int // WebSocket and uploads; discovery on the same number over UDP
 
 	fixtures fs.FS
 	server   *http.Server
 	listener net.Listener
+	udp      net.PacketConn
 
 	mu       sync.Mutex
 	faults   Faults
@@ -51,6 +53,7 @@ type Printer struct {
 	job      string // file name shown in the status
 	clients  map[*websocket.Conn]bool
 	maxSeen  int
+	posts    int
 	started  []json.RawMessage
 	commands []Command
 	changes  map[string]any // status fields changed by commands
@@ -80,12 +83,12 @@ type Command struct {
 
 // Start listens on 127.0.0.1. Port 0 picks a free port.
 func Start(fixtures fs.FS, port int) (*Printer, error) {
-	l, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	l, udp, err := listen(port)
 	if err != nil {
 		return nil, err
 	}
 	p := &Printer{
-		Port: l.Addr().(*net.TCPAddr).Port, fixtures: fixtures, listener: l, firmware: "V1.4.49", status: "idle",
+		Port: l.Addr().(*net.TCPAddr).Port, fixtures: fixtures, listener: l, udp: udp, firmware: "V1.4.49", status: "idle",
 		clients: map[*websocket.Conn]bool{}, files: map[string][]byte{}, damaged: map[string]bool{}, part: map[string]*partial{},
 		changes: map[string]any{}, details: map[string]map[string]any{},
 	}
@@ -100,15 +103,55 @@ func Start(fixtures fs.FS, port int) (*Printer, error) {
 			p.history = append(p.history, task)
 		}
 	})
-	p.server = &http.Server{Handler: mux}
+	p.server = &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			p.mu.Lock()
+			p.posts++
+			p.mu.Unlock()
+		}
+		mux.ServeHTTP(w, r)
+	})}
 	go p.server.Serve(l)
+	go p.discovery()
 	return p, nil
+}
+
+// listen opens the same port number for TCP and UDP.
+func listen(port int) (net.Listener, net.PacketConn, error) {
+	for try := 1; ; try++ {
+		l, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+		if err != nil {
+			return nil, nil, err
+		}
+		udp, err := net.ListenPacket("udp4", l.Addr().String())
+		if err == nil {
+			return l, udp, nil
+		}
+		l.Close()
+		if port != 0 || try == 20 { // a free TCP port can be taken for UDP
+			return nil, nil, err
+		}
+	}
+}
+
+func (p *Printer) discovery() {
+	buf := make([]byte, 64)
+	for {
+		n, from, err := p.udp.ReadFrom(buf)
+		if err != nil {
+			return
+		}
+		if string(buf[:n]) == "M99999" {
+			p.udp.WriteTo(p.fixture("discovery.reply", func(map[string]any) {}), from)
+		}
+	}
 }
 
 // Close turns the printer off.
 func (p *Printer) Close() {
 	p.listener.Close() // the server may not have started to use it yet
 	p.server.Close()
+	p.udp.Close()
 	p.Disconnect()
 }
 
@@ -136,6 +179,9 @@ func (p *Printer) Started() []json.RawMessage {
 
 // MaxConnections is the highest number of WebSocket connections at the same time.
 func (p *Printer) MaxConnections() int { p.mu.Lock(); defer p.mu.Unlock(); return p.maxSeen }
+
+// Posts is the number of HTTP requests that could change something.
+func (p *Printer) Posts() int { p.mu.Lock(); defer p.mu.Unlock(); return p.posts }
 
 // Aborted is the number of cancelled transfers.
 func (p *Printer) Aborted() int { p.mu.Lock(); defer p.mu.Unlock(); return p.aborted }
@@ -194,7 +240,7 @@ func (p *Printer) answer(data []byte) [][]byte {
 	defer p.mu.Unlock()
 	cmd := req.Data.Cmd
 	p.commands = append(p.commands, Command{cmd, string(req.Data.Data)})
-	if p.faults.Silent[cmd] {
+	if p.faults.Silent[cmd] || p.faults.NeedsID && strings.HasSuffix(req.Topic, "/") {
 		return nil
 	}
 	name := map[int]string{0: "000-status", 1: "001-attributes", 255: "255-abort-transfer", 324: "324-canvas"}[cmd]
