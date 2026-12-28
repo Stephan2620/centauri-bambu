@@ -311,10 +311,10 @@ There is a 10 s connect limit but no total limit, so the bridge can wait for the
 
 - **"Upload"**: check the printer, upload, answer 201.
 - **"Print", one filament**: check that the printer is idle, upload, start, wait for the Ack, answer 201 or the error.
-- **"Print", several filaments**: upload, answer 201, and hold the job until the user confirms the slots on the control page. Bambu Studio cannot show that dialog itself. The bridge finds the filaments in the G-code comments `filament`, `filament_colour` and `filament_type`.
-- **"Print", one filament with CANVAS connected**: which slot to use is unclear, so treat it as several filaments (always confirm).
+- **"Print", several filaments** (planned; M2 answers "not supported yet"): upload, answer 201, and hold the job until the user confirms the slots on the control page. Bambu Studio cannot show that dialog itself. The bridge finds the filaments in the G-code comments `filament`, `filament_colour` and `filament_type`.
+- **"Print", one filament with CANVAS connected**: M2 picks the slot with the same type and colour, or the only slot with that type. Otherwise it refuses, see [bridge.md](bridge.md).
 
-**Security:** any web page in the user's browser can send requests to `127.0.0.1`. The bridge must require the API key for uploads, check `Host` and `Origin` on every call including WebSocket, and listen only on `127.0.0.1`.
+**Security:** any web page in the user's browser can send requests to `127.0.0.1`. The bridge checks `Host`, `Origin` and `Sec-Fetch-Site` on every call and listens only on `127.0.0.1`. It does not use an API key: the presets are public, so a key in them would not be a secret.
 
 **Privacy:** Bambu Studio reports to Bambu that a third-party printer was used, with the preset name ([Plater.cpp][bs-plater], `third_party_printer_job`). The guide should mention it and advise against personal preset names.
 
