@@ -66,7 +66,7 @@ func (c *Client) Upload(ctx context.Context, name string, file io.ReadSeeker) (e
 		if offset == 0 {
 			err = c.firstChunk(ctx, up, n)
 		} else {
-			err = c.sendChunk(ctx, c.uploadPort, up, offset, n)
+			err = c.sendChunk(ctx, int(c.uploadPort.Load()), up, offset, n)
 			if _, gone := err.(tryNextPort); gone {
 				err = errUploadLost
 			}
@@ -90,17 +90,16 @@ type upload struct {
 }
 
 // firstChunk also finds out which port takes uploads: the sources disagree (80 or 3030).
-// Uploads never run in parallel, so uploadPort needs no lock.
 func (c *Client) firstChunk(ctx context.Context, up upload, n int) error {
 	ports := c.UploadPorts
-	if c.uploadPort != 0 {
-		ports = append([]int{c.uploadPort}, slices.DeleteFunc(slices.Clone(ports), func(p int) bool { return p == c.uploadPort })...)
+	if known := int(c.uploadPort.Load()); known != 0 {
+		ports = append([]int{known}, slices.DeleteFunc(slices.Clone(ports), func(p int) bool { return p == known })...)
 	}
 	var err error
 	for _, port := range ports {
 		err = c.sendChunk(ctx, port, up, 0, n)
 		if _, next := err.(tryNextPort); !next {
-			c.uploadPort = port
+			c.uploadPort.Store(int32(port))
 			return err
 		}
 		if ctx.Err() != nil {

@@ -68,6 +68,15 @@ type Status struct {
 	// AmsConnectStatus is sent by some firmware versions when CANVAS is connected.
 	AmsConnectStatus int       `json:"AmsConnectStatus"`
 	PrintInfo        PrintInfo `json:"PrintInfo"`
+
+	Bed          float64 `json:"TempOfHotbed"`
+	Nozzle       float64 `json:"TempOfNozzle"`
+	Box          float64 `json:"TempOfBox"`
+	BedTarget    float64 `json:"TempTargetHotbed"`
+	NozzleTarget float64 `json:"TempTargetNozzle"`
+	Position     string  `json:"CurrenCoord"` // spelled like this by the printer
+	Fans         Fans    `json:"CurrentFanSpeed"`
+	Light        Light   `json:"LightStatus"`
 }
 
 // PrintInfo describes the current or last print.
@@ -79,6 +88,8 @@ type PrintInfo struct {
 	TotalTicks   float64 `json:"TotalTicks"`   // seconds
 	Filename     string  `json:"Filename"`
 	ErrorNumber  int     `json:"ErrorNumber"`
+	TaskID       string  `json:"TaskId"`
+	Speed        int     `json:"PrintSpeedPct"`
 }
 
 // codes accepts both [1] and 1.
@@ -115,13 +126,14 @@ var printStates = map[int]string{
 	25: "problem unloading filament", 26: "unloading paused",
 }
 
-func (s Status) printActive() bool {
+// Active reports whether a print is going on, also while it is paused.
+func (s Status) Active() bool {
 	return !slices.Contains([]int{printIdle, printStopped, printComplete, printError}, s.PrintInfo.Status)
 }
 
 // Idle reports whether the printer can take a new job.
 func (s Status) Idle() bool {
-	if s.printActive() {
+	if s.Active() {
 		return false
 	}
 	for _, c := range s.CurrentStatus {
@@ -133,9 +145,15 @@ func (s Status) Idle() bool {
 	return true
 }
 
+// Paused reports whether the print can be resumed.
+func (s Status) Paused() bool { return s.PrintInfo.Status == 6 }
+
+// Changing reports whether the printer is on its way to being paused, stopped or resumed.
+func (s Status) Changing() bool { return slices.Contains([]int{5, 7, 12}, s.PrintInfo.Status) }
+
 // Describe says in a few words what the printer is doing.
 func (s Status) Describe() string {
-	if s.printActive() {
+	if s.Active() {
 		return name(printStates, s.PrintInfo.Status)
 	}
 	for _, c := range s.CurrentStatus {
@@ -175,8 +193,10 @@ type StartPrint struct {
 
 // Canvas is the answer to CmdCanvas.
 type Canvas struct {
-	Ack  int `json:"Ack"`
-	List []struct {
+	Ack          int `json:"Ack"`
+	ActiveCanvas int `json:"active_canvas_id"`
+	ActiveTray   int `json:"active_tray_id"` // -1 if none
+	List         []struct {
 		CanvasID  int    `json:"canvas_id"`
 		Connected int    `json:"connected"`
 		Trays     []Tray `json:"tray_list"`
@@ -188,6 +208,8 @@ type Tray struct {
 	TrayID int    `json:"tray_id"`
 	Type   string `json:"filament_type"`
 	Color  string `json:"filament_color"`
+	Name   string `json:"filament_name"`
+	Brand  string `json:"brand"`
 }
 
 var startErrors = map[int]string{

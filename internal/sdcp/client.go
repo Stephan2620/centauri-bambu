@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -39,7 +40,9 @@ type Client struct {
 	statusSeq  int
 	pending    map[string]chan json.RawMessage
 	fileErr    error // last sdcp/error about a file
-	uploadPort int   // the port that worked
+	statusAt   time.Time
+
+	uploadPort atomic.Int32 // the port that worked
 }
 
 const (
@@ -54,7 +57,7 @@ const (
 func New(host string, port int, uploadPorts []int, log *slog.Logger) *Client {
 	return &Client{
 		Host: host, Port: port, UploadPorts: uploadPorts, Log: log,
-		httpClient: &http.Client{Transport: &http.Transport{
+		httpClient: &http.Client{CheckRedirect: noRedirect, Transport: &http.Transport{
 			DialContext:           (&net.Dialer{Timeout: dialTimeout}).DialContext,
 			ResponseHeaderTimeout: 3 * time.Minute,
 			IdleConnTimeout:       10 * time.Second,
@@ -140,7 +143,10 @@ func (c *Client) session(ctx context.Context) error {
 	go func() {
 		// The answers arrive as status and attributes messages.
 		for _, cmd := range []int{CmdAttributes, CmdStatus} {
-			if err := c.request(ctx, conn, cmd, struct{}{}, nil); err != nil && ctx.Err() == nil {
+			ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+			err := c.request(ctx, conn, cmd, struct{}{}, nil)
+			cancel()
+			if err != nil && ctx.Err() != context.Canceled {
 				c.Log.Warn("the printer did not answer", "command", cmd, "error", err)
 			}
 		}
@@ -209,6 +215,7 @@ func (c *Client) handle(data []byte) {
 		if m.Status != nil {
 			c.status = *m.Status
 			c.statusSeq++
+			c.statusAt = time.Now()
 		}
 		if ch, ok := c.pending[m.Data.RequestID]; ok {
 			delete(c.pending, m.Data.RequestID)
@@ -274,11 +281,11 @@ func (c *Client) Connect(ctx context.Context) error {
 	return nil
 }
 
+const errStrangeAnswer = Error("The printer sent an answer the bridge does not understand. The firmware may be too new.")
+
 var errNoAnswer = errors.New("the printer did not answer in time")
 
 func (c *Client) request(ctx context.Context, conn *websocket.Conn, cmd int, body, answer any) error {
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
 	random := make([]byte, 16)
 	rand.Read(random)
 	id := hex.EncodeToString(random)
@@ -312,7 +319,7 @@ func (c *Client) request(ctx context.Context, conn *websocket.Conn, cmd int, bod
 			return nil
 		}
 		if err := json.Unmarshal(raw, answer); err != nil {
-			return Error("The printer sent an answer the bridge does not understand. The firmware may be too new.")
+			return errStrangeAnswer
 		}
 		return nil
 	case <-ctx.Done():
@@ -320,7 +327,13 @@ func (c *Client) request(ctx context.Context, conn *websocket.Conn, cmd int, bod
 	}
 }
 
+func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
 func (c *Client) do(ctx context.Context, cmd int, body, answer any) error {
+	return c.doWithin(ctx, requestTimeout, cmd, body, answer)
+}
+
+func (c *Client) doWithin(ctx context.Context, timeout time.Duration, cmd int, body, answer any) error {
 	if err := c.Connect(ctx); err != nil {
 		return err
 	}
@@ -330,6 +343,8 @@ func (c *Client) do(ctx context.Context, cmd int, body, answer any) error {
 	if conn == nil {
 		return Error("The connection to the printer was lost.")
 	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	return c.request(ctx, conn, cmd, body, answer)
 }
 
@@ -351,6 +366,13 @@ func (c *Client) Status() (Status, error) {
 		return Status{}, Error("Connecting to the printer.")
 	}
 	return c.status, nil
+}
+
+// StatusAge is the time since the printer last sent its status.
+func (c *Client) StatusAge() time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return time.Since(c.statusAt)
 }
 
 // Refresh asks for the status and waits for the answer.

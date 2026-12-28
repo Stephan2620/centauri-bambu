@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centauri Carbon</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-status" viewBox="0 0 20 20"><path d="M3 4h14v9H3zM7 16.5h6M10 13v3.5"/></symbol>
+  <symbol id="i-files" viewBox="0 0 20 20"><path d="M2.5 5h5l1.5 2h8.5v8.5h-15z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6v4.2l3 1.8"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 20 20"><path d="M3.5 3h13v14h-13zM3.5 13h13M10 3v4M8 7h4l-2 2.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M7 4.5v11M13 4.5v11"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.5 4.5l9 5.5-9 5.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 20 20"><path d="M5 5h10v10H5z"/></symbol>
+  <symbol id="i-light" viewBox="0 0 20 20"><path d="M7.5 13.5C5.8 12.5 5 11 5 9a5 5 0 0110 0c0 2-.8 3.5-2.5 4.5zM8 16.5h4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 20 20"><path d="M3.5 9.5L10 4l6.5 5.5M5.5 8.5V16h9V8.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></symbol>
+</svg>
+
+<nav aria-label="Pages">
+  <button data-tab="status" aria-current="page"><svg><use href="#i-status"/></svg>Status</button>
+  <button data-tab="files"><svg><use href="#i-files"/></svg>Files</button>
+  <button data-tab="history"><svg><use href="#i-history"/></svg>History</button>
+  <button data-tab="printer"><svg><use href="#i-printer"/></svg>Printer</button>
+</nav>
+
+<main>
+  <div id="banners" aria-live="polite"></div>
+
+  <section id="hold" hidden aria-labelledby="hold-title">
+    <img id="hold-picture" alt="" hidden>
+    <div class="hold-body">
+      <h2 id="hold-title"></h2>
+      <p id="hold-help" class="soft"></p>
+      <div id="mapping" role="group" aria-label="Filaments and CANVAS slots"></div>
+      <p id="hold-count" hidden><label for="count">Filaments in this file</label>
+        <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></p>
+      <div class="options">
+        <label><input type="checkbox" id="leveling"> Level the bed first</label>
+        <label><input type="checkbox" id="timelapse"> Time-lapse</label>
+        <label for="plate">Plate side</label>
+        <select id="plate"><option value="">A, textured</option><option value="smooth">B, smooth</option></select>
+      </div>
+      <p id="hold-note" class="warn" role="status" hidden></p>
+      <div class="row">
+        <button class="primary" id="hold-start">Start print</button>
+        <button id="hold-cancel">Do not print</button>
+        <span id="hold-time" class="soft"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-status">
+    <div class="left">
+      <div class="panel camera">
+        <div class="head"><h2>Camera</h2><button id="camera-switch">Turn off</button></div>
+        <div class="view"><img id="camera" alt="Live picture from the printer's camera" hidden><p id="camera-text">Starting the camera…</p></div>
+      </div>
+      <div class="panel" id="progress">
+        <h2>Printing progress</h2>
+        <div class="job">
+          <img id="job-picture" alt="" hidden>
+          <div class="job-body">
+            <p id="job-name"></p>
+            <p id="job-state" class="soft"></p>
+            <progress id="job-bar" max="100" value="0" aria-label="Progress"></progress>
+            <div class="numbers"><b id="job-percent"></b><span id="job-layer"></span><span id="job-time"></span></div>
+          </div>
+          <div class="row">
+            <button id="pause"><svg><use href="#i-pause"/></svg><span>Pause</span></button>
+            <button id="stop"><svg><use href="#i-stop"/></svg>Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panel" id="controls">
+        <h2>Control</h2>
+        <form class="line" data-heat="nozzle"><label for="nozzle">Nozzle</label><output id="nozzle-now"></output><input id="nozzle" inputmode="numeric" size="3" aria-describedby="nozzle-unit"><span id="nozzle-unit">°C</span><button>Set</button></form>
+        <form class="line" data-heat="bed"><label for="bed">Bed</label><output id="bed-now"></output><input id="bed" inputmode="numeric" size="3" aria-describedby="bed-unit"><span id="bed-unit">°C</span><button>Set</button></form>
+        <div class="line"><span>Chamber</span><output id="box-now"></output></div>
+        <div class="line fan"><label for="fan-model">Part fan</label><input type="range" id="fan-model" data-fan="model" min="0" max="100" step="10"><output for="fan-model"></output></div>
+        <div class="line fan"><label for="fan-auxiliary">Side fan</label><input type="range" id="fan-auxiliary" data-fan="auxiliary" min="0" max="100" step="10"><output for="fan-auxiliary"></output></div>
+        <div class="line fan"><label for="fan-box">Chamber fan</label><input type="range" id="fan-box" data-fan="box" min="0" max="100" step="10"><output for="fan-box"></output></div>
+        <div class="line"><label for="speed">Speed</label><select id="speed"><option value="50">Silent, 50%</option><option value="100">Balanced, 100%</option><option value="130">Sport, 130%</option><option value="160">Ludicrous, 160%</option></select></div>
+        <div class="line"><span>Light</span><button id="light" role="switch" aria-checked="false" aria-label="Light"><svg><use href="#i-light"/></svg><span>Off</span></button></div>
+      </div>
+      <div class="panel" id="canvas">
+        <h2>CANVAS</h2>
+        <div id="slots"></div>
+        <div class="row" id="canvas-actions"><button disabled>Edit</button><button disabled>Load</button><button disabled>Unload</button></div>
+        <p id="canvas-note" class="soft">Edit, load and unload wait for a test on a real printer. Use the printer's screen.</p>
+      </div>
+      <div class="panel" id="motion">
+        <h2>Move</h2>
+        <div class="jog">
+          <div class="cross">
+            <button data-move="Y" data-sign="1" aria-label="Y plus"><svg><use href="#i-up"/></svg></button>
+            <button data-move="X" data-sign="-1" aria-label="X minus"><svg><use href="#i-left"/></svg></button>
+            <button data-home="XYZ" aria-label="Home all axes"><svg><use href="#i-home"/></svg></button>
+            <button data-move="X" data-sign="1" aria-label="X plus"><svg><use href="#i-right"/></svg></button>
+            <button data-move="Y" data-sign="-1" aria-label="Y minus"><svg><use href="#i-down"/></svg></button>
+          </div>
+          <div class="z">
+            <button data-move="Z" data-sign="1" aria-label="Z plus"><svg><use href="#i-up"/></svg></button><span>Z</span>
+            <button data-move="Z" data-sign="-1" aria-label="Z minus"><svg><use href="#i-down"/></svg></button>
+          </div>
+          <div class="steps">
+            <label for="step">Step</label>
+            <select id="step"><option value="0.1">0.1 mm</option><option value="1">1 mm</option><option value="10" selected>10 mm</option><option value="50">50 mm</option></select>
+            <span id="position" class="soft"></span>
+          </div>
+        </div>
+        <p id="motion-note" class="soft" hidden>Locked until the printer is idle.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-files" hidden>
+    <div class="panel">
+      <div class="head"><h2>Files</h2>
+        <div class="row">
+          <div class="choice" role="group" aria-label="Storage"><button data-place="/local" aria-pressed="true">Printer</button><button data-place="/usb" aria-pressed="false">USB drive</button></div>
+          <button id="upload">Upload a file</button><input type="file" id="upload-file" accept=".gcode" hidden>
+        </div></div>
+      <p id="folder" class="soft"></p>
+      <div id="file-list" aria-live="polite"></div>
+      <p class="soft">To download, open <span class="address"></span> in your web browser. Bambu Studio may not save files.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-history" hidden>
+    <div class="panel"><h2>History</h2><div id="history-list" aria-live="polite"></div></div>
+  </section>
+
+  <section class="tab" id="tab-printer" hidden>
+    <div class="panel narrow">
+      <h2>Printer</h2>
+      <form class="line" id="rename"><label for="name">Name</label><input id="name" maxlength="64"><button>Save</button></form>
+      <div class="line"><span>Model</span><output id="model"></output></div>
+      <div class="line"><span>Firmware</span><output id="firmware"></output></div>
+      <div class="line"><span>Bridge</span><output id="version"></output></div>
+    </div>
+  </section>
+</main>
+
+<div id="picker" role="dialog" aria-label="Choose a slot" hidden></div>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2><p id="ask-text"></p>
+  <label id="ask-extra" hidden><input type="checkbox" id="ask-check"> <span></span></label>
+  <div class="row"><button id="ask-no">Back</button><button id="ask-yes" class="danger"></button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
