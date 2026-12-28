@@ -1,0 +1,20 @@
+{
+    "brim_type": "no_brim",
+    "enable_support": "1",
+    "from": "User",
+    "inherits": "0.30mm Standard @Elegoo CC 0.6 nozzle",
+    "instantiation": "true",
+    "name": "0.30mm Standard Support @Elegoo CC 0.6 nozzle",
+    "print_extruder_id": [
+        "1"
+    ],
+    "print_extruder_variant": [
+        "Direct Drive Standard"
+    ],
+    "support_bottom_z_distance": "0.25",
+    "support_object_xy_distance": "0.5",
+    "support_style": "organic",
+    "support_top_z_distance": "0.3",
+    "support_type": "tree(auto)",
+    "type": "process"
+}

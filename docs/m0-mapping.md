@@ -30,6 +30,8 @@ Certainty: **A** = two or more independent sources agree, **B** = one source, **
 
 Source: the CC profiles installed by Elegoo Slicer 1.5.3.5: 4 machine presets (0.2/0.4/0.6/0.8), 21 process presets and 25 filament presets, plus the owner's 3 "Standard Support" presets. The licence is AGPL-3.0 ([ElegooSlicer LICENSE][es-lic]).
 
+The finished profiles and what changed since this mapping are described in [profiles.md](profiles.md). Where the two differ, profiles.md is right.
+
 ### 2.1 Fields to change
 
 "Dropped" means Bambu Studio has no such setting ([PrintConfig.cpp][bs-config]).
