@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -97,7 +98,7 @@ func run(args []string) error {
 		log.Error("cannot use the settings", "error", err)
 		return err
 	}
-	server := bridge.New(config, version, log)
+	server := bridge.New(config, version, filepath.Dir(*configFile), log)
 	if service.Interactive() {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -129,7 +130,7 @@ func status() error {
 		return err
 	}
 	client := http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/", config.Port))
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/status", config.Port))
 	if err != nil {
 		return fmt.Errorf("the bridge is not running (log: %s)", places.log)
 	}

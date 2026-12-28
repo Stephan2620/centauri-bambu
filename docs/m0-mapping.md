@@ -311,8 +311,8 @@ There is a 10 s connect limit but no total limit, so the bridge can wait for the
 
 - **"Upload"**: check the printer, upload, answer 201.
 - **"Print", one filament**: check that the printer is idle, upload, start, wait for the Ack, answer 201 or the error.
-- **"Print", several filaments** (planned; M2 answers "not supported yet"): upload, answer 201, and hold the job until the user confirms the slots on the control page. Bambu Studio cannot show that dialog itself. The bridge finds the filaments in the G-code comments `filament`, `filament_colour` and `filament_type`.
-- **"Print", one filament with CANVAS connected**: M2 picks the slot with the same type and colour, or the only slot with that type. Otherwise it refuses, see [bridge.md](bridge.md).
+- **"Print", several filaments**: upload, answer 201, and hold the job until the user confirms the slots on the control page. Bambu Studio cannot show that dialog itself. The bridge finds the filaments in the G-code comments `filament`, `filament_colour` and `filament_type`.
+- **"Print", one filament with CANVAS connected**: the same (owner's decision, 2026-12-28): the user always confirms, like AMS. See [bridge.md](bridge.md).
 
 **Security:** any web page in the user's browser can send requests to `127.0.0.1`. The bridge checks `Host`, `Origin` and `Sec-Fetch-Site` on every call and listens only on `127.0.0.1`. It does not use an API key: the presets are public, so a key in them would not be a secret.
 
@@ -346,7 +346,7 @@ Two libraries; the rest is the standard library.
 main.go                  run, install, uninstall
 internal/sdcp/           messages, one shared connection, upload, discovery
 internal/bridge/         OctoPrint calls, job waiting for slots, G-code clean-up
-internal/web/            control page (embedded files) and its API, shared camera
+internal/bridge/web/     control page (embedded files)
 internal/fakeprinter/    fake printer, used by all tests
 profiles/                AGPL-3.0, own LICENSE file
 testdata/
@@ -372,6 +372,8 @@ Most important first. Until then each has a safe default.
 | 8 | What is on the printer's own web page? | List in section 4 |
 | 9 | How many connections and camera streams are allowed? | One of each |
 | 10 | Can light and temperature be changed during a print on V1.4.49? | Try and show the error |
+| 12 | Material names in CANVAS (`filament_type`: PLA, PLA+, PLA Matte?) | PLA variants count as the same material |
+| 13 | Download path, time-lapse address, answers of 260 and 323 | Two download paths are tried; missing details are shown as missing |
 | 11 | Shapes of 257 and `Attributes` | 257 not built; accept both shapes |
 
 ## 8. Sources

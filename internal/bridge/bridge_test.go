@@ -2,7 +2,6 @@ package bridge
 
 import (
 	"bytes"
-	"encoding/json"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -21,6 +20,12 @@ const cube = "; filament: 1\n; filament_colour = #FF0000\n; filament_type = PLA\
 
 func start(t *testing.T, change func(*Config)) (string, *fakeprinter.Printer) {
 	t.Helper()
+	url, p, _ := startServer(t, change)
+	return url, p
+}
+
+func startServer(t *testing.T, change func(*Config)) (string, *fakeprinter.Printer, *Server) {
+	t.Helper()
 	p, err := fakeprinter.Start(os.DirFS("../../testdata"), 0)
 	if err != nil {
 		t.Fatal(err)
@@ -35,9 +40,9 @@ func start(t *testing.T, change func(*Config)) (string, *fakeprinter.Printer) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := New(config, "test", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	server := New(config, "test", t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	go server.serve(t.Context(), l)
-	return "http://" + l.Addr().String(), p
+	return "http://" + l.Addr().String(), p, server
 }
 
 // post sends a file the way Bambu Studio does.
@@ -89,7 +94,7 @@ func TestUploadAndPrint(t *testing.T) {
 	if got := p.Started(); len(got) != 1 || !strings.Contains(string(got[0]), `"slot_map":[]`) {
 		t.Fatalf("started: %s", got)
 	}
-	if _, body := get(t, url+"/"); !strings.Contains(body, "Printer: printing") || !strings.Contains(body, "cube.gcode") {
+	if _, body := get(t, url+"/status"); !strings.Contains(body, "Printer: printing") || !strings.Contains(body, "cube.gcode") {
 		t.Fatalf("status page:\n%s", body)
 	}
 	if code, body := post(t, url, "next.gcode", cube, true); code != 409 || !strings.Contains(body, "The printer is busy (printing)") {
@@ -120,8 +125,8 @@ func TestRefusedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ name, gcode, want string }{
-		{"two.gcode", string(excerpt), "several filaments is not supported yet"},
-		{"header.gcode", strings.Replace(cube, "filament: 1", "filament: 1,2", 1), "several filaments is not supported yet"},
+		{"two.gcode", string(excerpt), "several filaments, but no CANVAS"},
+		{"header.gcode", strings.Replace(cube, "filament: 1", "filament: 1,2", 1), "several filaments, but no CANVAS"},
 		{"x1.gcode", strings.Replace(cube, "Elegoo Centauri Carbon", "Bambu Lab X1", 1), "not made for the Elegoo Centauri Carbon"},
 		{"cube.3mf", cube, "only takes .gcode"},
 		{".gcode", cube, "only takes .gcode"},
@@ -180,49 +185,13 @@ func TestPrinterProblems(t *testing.T) {
 func TestNoPrinterAddress(t *testing.T) {
 	t.Parallel()
 	url, _ := start(t, func(c *Config) { c.Printer = "" })
-	for _, path := range []string{"/api/version", "/"} {
+	for _, path := range []string{"/api/version", "/status", "/page/state", "/page/files"} {
 		if _, body := get(t, url+path); !strings.Contains(body, "No printer address is set") {
 			t.Errorf("%s: %s", path, body)
 		}
 	}
 	if code, body := post(t, url, "cube.gcode", cube, true); code != 503 {
 		t.Errorf("%d %s", code, body)
-	}
-}
-
-// The fake CANVAS holds green PLA, black PETG and red PLA; the fourth slot is empty.
-func TestCanvasSlot(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct{ kind, colour, slot, err string }{
-		{"PLA", "#FF0000", `[{"t":0,"canvas_id":0,"tray_id":2}]`, ""},
-		{"PETG", "#FFFFFF", `[{"t":0,"canvas_id":0,"tray_id":1}]`, ""}, // the only PETG
-		{"PLA", "#FFFFFF", "", "Several CANVAS slots have PLA"},
-		{"ABS", "#FF0000", "", "There is no ABS in CANVAS"},
-	} {
-		t.Run(c.kind+c.colour, func(t *testing.T) {
-			t.Parallel()
-			url, p := start(t, nil)
-			p.SetCanvas(true)
-			gcode := strings.NewReplacer("#FF0000", c.colour, "= PLA", "= "+c.kind).Replace(cube)
-			code, body := post(t, url, "cube.gcode", gcode, true)
-			if c.err != "" {
-				if code != 409 || !strings.Contains(body, c.err) || p.File("cube.gcode") != nil {
-					t.Fatalf("%d %s", code, body)
-				}
-				return
-			}
-			started := p.Started()
-			if code != 201 || len(started) != 1 {
-				t.Fatalf("%d %s", code, body)
-			}
-			var job struct {
-				Slots json.RawMessage `json:"slot_map"`
-			}
-			json.Unmarshal(started[0], &job)
-			if string(job.Slots) != c.slot {
-				t.Fatalf("slots %s, want %s", job.Slots, c.slot)
-			}
-		})
 	}
 }
 

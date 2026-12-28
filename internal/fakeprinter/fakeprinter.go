@@ -14,7 +14,9 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"path"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -26,6 +28,7 @@ type Faults struct {
 	RefuseConnections bool         // answer the WebSocket handshake with HTTP 503
 	DropConnections   bool         // accept the WebSocket and close it at once
 	CorruptUploads    bool         // store something else than what was sent
+	NoCamera          bool         // say that too many programs watch the camera
 	NoUploads         bool         // answer 404 on the upload address
 	BusyAnswers       int          // answer this many start commands with "busy"
 	Silent            map[int]bool // commands that get no answer
@@ -49,6 +52,15 @@ type Printer struct {
 	clients  map[*websocket.Conn]bool
 	maxSeen  int
 	started  []json.RawMessage
+	commands []Command
+	changes  map[string]any // status fields changed by commands
+	name     string
+	details  map[string]map[string]any // FileInfo by path
+	history  []map[string]any
+	video    bool
+	homed    bool
+	cameras  int // streams now
+	maxCams  int
 	aborted  int
 	files    map[string][]byte
 	damaged  map[string]bool
@@ -60,6 +72,12 @@ type partial struct {
 	md5  string
 }
 
+// Command is one the printer got.
+type Command struct {
+	Cmd  int
+	Body string
+}
+
 // Start listens on 127.0.0.1. Port 0 picks a free port.
 func Start(fixtures fs.FS, port int) (*Printer, error) {
 	l, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
@@ -69,10 +87,19 @@ func Start(fixtures fs.FS, port int) (*Printer, error) {
 	p := &Printer{
 		Port: l.Addr().(*net.TCPAddr).Port, fixtures: fixtures, listener: l, firmware: "V1.4.49", status: "idle",
 		clients: map[*websocket.Conn]bool{}, files: map[string][]byte{}, damaged: map[string]bool{}, part: map[string]*partial{},
+		changes: map[string]any{}, details: map[string]map[string]any{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /websocket", p.websocket)
 	mux.HandleFunc("POST /uploadFile/upload", p.upload)
+	p.webRoutes(mux)
+	p.fixture("321-task-detail.response", func(m map[string]any) {
+		for _, t := range m["Data"].(map[string]any)["Data"].(map[string]any)["HistoryDetailList"].([]any) {
+			task := t.(map[string]any)
+			task["Thumbnail"] = p.Address("/thumb.png")
+			p.history = append(p.history, task)
+		}
+	})
 	p.server = &http.Server{Handler: mux}
 	go p.server.Serve(l)
 	return p, nil
@@ -166,17 +193,23 @@ func (p *Printer) answer(data []byte) [][]byte {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	cmd := req.Data.Cmd
+	p.commands = append(p.commands, Command{cmd, string(req.Data.Data)})
 	if p.faults.Silent[cmd] {
 		return nil
 	}
 	name := map[int]string{0: "000-status", 1: "001-attributes", 255: "255-abort-transfer", 324: "324-canvas"}[cmd]
 	var after []byte
+	var body any
 	switch cmd {
 	case 0:
 		after = p.statusMessage()
 	case 1:
 		after = p.fixture("attributes", func(m map[string]any) {
-			m["Attributes"].(map[string]any)["FirmwareVersion"] = p.firmware
+			about := m["Attributes"].(map[string]any)
+			about["FirmwareVersion"] = p.firmware
+			if p.name != "" {
+				about["Name"] = p.name
+			}
 		})
 	case 128:
 		name = "128-start-canvas"
@@ -188,9 +221,9 @@ func (p *Printer) answer(data []byte) [][]byte {
 			name = "128-start-busy"
 		case p.status == "printing" || p.status == "paused":
 			name = "128-start-busy"
-		case p.damaged[start.Filename]:
+		case p.damaged[path.Base(start.Filename)]:
 			return p.response("128-start-canvas", req.Data.RequestID, map[string]any{"Ack": 3})
-		case p.files[start.Filename] == nil:
+		case p.files[strings.TrimPrefix(start.Filename, "/local/")] == nil:
 			return p.response("128-start-canvas", req.Data.RequestID, map[string]any{"Ack": 2})
 		default:
 			p.started = append(p.started, req.Data.Data)
@@ -203,11 +236,12 @@ func (p *Printer) answer(data []byte) [][]byte {
 		if !p.canvas {
 			return nil // like firmware without CANVAS support
 		}
+	default:
+		name, body, after = p.control(cmd, req.Data.Data)
 	}
 	if name == "" {
 		return nil
 	}
-	var body any
 	if p.faults.Garbage[cmd] {
 		body = "?"
 	}
@@ -226,6 +260,13 @@ func (p *Printer) statusMessage() []byte {
 		}
 		if p.job != "" {
 			status["PrintInfo"].(map[string]any)["Filename"] = p.job
+		}
+		for key, value := range p.changes {
+			if key == "PrintSpeedPct" {
+				status["PrintInfo"].(map[string]any)[key] = value
+				continue
+			}
+			status[key] = value
 		}
 	})
 }
