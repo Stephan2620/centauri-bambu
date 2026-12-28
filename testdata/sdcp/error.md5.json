@@ -1,0 +1,11 @@
+{
+  "Id": "",
+  "Data": {
+    "Data": {
+      "ErrorCode": 1
+    },
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000
+  },
+  "Topic": "sdcp/error/FAKE000000000001"
+}

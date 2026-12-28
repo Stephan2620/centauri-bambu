@@ -1,0 +1,12 @@
+{
+  "Id": "00000000000000000000000000000002",
+  "Data": {
+    "Name": "Test Carbon",
+    "MachineName": "Centauri Carbon",
+    "BrandName": "ELEGOO",
+    "MainboardIP": "192.0.2.10",
+    "MainboardID": "FAKE000000000001",
+    "ProtocolVersion": "V3.0.0",
+    "FirmwareVersion": "V1.4.49"
+  }
+}

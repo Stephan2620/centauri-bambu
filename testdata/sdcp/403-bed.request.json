@@ -1,0 +1,14 @@
+{
+  "Id": "",
+  "Data": {
+    "Cmd": 403,
+    "Data": {
+      "TempTargetHotbed": 60
+    },
+    "RequestID": "00000000000000000000000000000001",
+    "MainboardID": "FAKE000000000001",
+    "TimeStamp": 1700000000,
+    "From": 1
+  },
+  "Topic": "sdcp/request/FAKE000000000001"
+}
